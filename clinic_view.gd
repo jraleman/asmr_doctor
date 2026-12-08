@@ -134,6 +134,16 @@ func _room() -> void:
 		_ellipse(Vector2(563, 308), Vector2(108, 57), Color("8fae9e"))
 	draw_line(Vector2(500, 94), Vector2(500, 376), Color("e9d8bd"), 9, true)
 	draw_line(Vector2(370, 255), Vector2(630, 255), Color("e9d8bd"), 9, true)
+	var spring := Vector2(500, 197)
+	var lead := Color("a7987d")
+	for pane in 7:
+		var angle := pane * PI / 6.0
+		var ray := Vector2(cos(angle) * 112, -sin(angle) * 99)
+		draw_line(spring + ray * 0.37, spring + ray, lead, 2.6, true)
+		if pane < 6:
+			var next := angle + PI / 6.0
+			var end := Vector2(cos(next) * 112, -sin(next) * 99)
+			draw_line(spring + ray * 0.37, spring + end * 0.37, lead, 3.6, true)
 	_box(Rect2(340, 378, 320, 17), Color("ad9382"), 6)
 	for side in [-1, 1]:
 		var x := 336.0 if side == -1 else 609.0
@@ -168,6 +178,15 @@ func _furnishings() -> void:
 			Vector2(810, 133) + Vector2.from_angle(angle) * 31, Color("b6a394"), 2, true)
 	draw_line(Vector2(810, 133), Vector2(810, 110), INK, 3, true)
 	draw_line(Vector2(810, 133), Vector2(828, 145), INK, 3, true)
+	_box(Rect2(788, 216, 108, 135), Color("ad9382"), 5)
+	_box(Rect2(795, 223, 94, 121), Color("eadabb"), 2)
+	var root := Vector2(831, 325)
+	draw_line(root, root + Vector2(20, -84), Color("6e8475"), 2.5, true)
+	for leaf in 6:
+		var side := 1.0 if leaf % 2 == 0 else -1.0
+		var at := root + Vector2(20, -84) * (0.13 + leaf * 0.14)
+		_leaf(at + Vector2(side * 8, -5), 15, side * 0.9,
+			Color("8fa18e") if side > 0 else Color("749486"))
 	_box(Rect2(776, 425, 157, 130), Color("b49486"), 12)
 	_box(Rect2(790, 442, 129, 113), Color("6b5b5e"), 34)
 	_box(Rect2(765, 414, 180, 18), Color("c3a497"), 5)
@@ -315,8 +334,11 @@ func _patient() -> void:
 			draw_arc(Vector2(x, face_y), 19, 0, TAU, 32, INK, 2.2, true)
 		draw_line(Vector2(-7, face_y), Vector2(7, face_y), INK, 2, true)
 	if kind not in ["ghost", "cloud"]:
-		draw_line(Vector2(-50, 29), Vector2(-22, 57), coat.darkened(0.09), 19, true)
-		draw_line(Vector2(50, 29), Vector2(22, 57), coat.darkened(0.09), 19, true)
+		for side in [-1, 1]:
+			draw_polyline(PackedVector2Array([Vector2(side * 56, 20),
+				Vector2(side * 47, 41), Vector2(side * 27, 54)]), coat.darkened(0.16), 20, true)
+			draw_line(Vector2(side * 38, 45), Vector2(side * 31, 52), coat.lightened(0.18), 18, true)
+			_ellipse(Vector2(side * 24, 54), Vector2(12, 10), color)
 		_box(Rect2(-69, 70, 138, 24), Color("e6c6b0"), 12)
 	var eye_color := Color("e2edd6") if kind in ["robot", "knight"] else INK
 	for side in [-1, 1]:
@@ -324,17 +346,25 @@ func _patient() -> void:
 		if relaxed:
 			draw_arc(eye + Vector2(0, -3), 9, 0.15, PI - 0.15, 16, eye_color, 3, true)
 		else:
-			_ellipse(eye, Vector2(3.2, 5.2), eye_color)
-			if stress > 55:
-				draw_line(eye + Vector2(-8, -15 + side * 2),
-					eye + Vector2(8, -15 - side * 2), eye_color, 2, true)
+			_ellipse(eye, Vector2(9.1, 10.9), Color("fff3df"))
+			_ellipse(eye + Vector2(0.7, 1), Vector2(5.8, 7.8), INK)
+			draw_circle(eye + Vector2(-1.6, -2.6), 2, Color("fff3df"), true, -1, true)
+			var tense := clampf((stress - 32.0) / 55.0, 0.0, 1.0)
+			draw_polyline(PackedVector2Array([eye + Vector2(-side * 9, -14 - tense * 4),
+				eye + Vector2(0, -17), eye + Vector2(side * 10, -14 + tense * 4)]),
+				eye_color, 3, true)
 		if kind not in ["knight", "robot"]:
 			_ellipse(eye + Vector2(side * 11, 18), Vector2(12, 6), Color(0.85, 0.5, 0.5, 0.24))
 	var mouth := Vector2(0, face_y + 27)
 	if stress < 50:
-		draw_arc(mouth - Vector2(0, 5), 10, 0.15, PI - 0.15, 20, eye_color, 2.5, true)
+		draw_colored_polygon(PackedVector2Array([mouth + Vector2(-13, -5), mouth + Vector2(0, -2),
+			mouth + Vector2(14, -6), mouth + Vector2(9, 3), mouth + Vector2(2, 7),
+			mouth + Vector2(-6, 5)]), Color("734756"))
+		draw_polyline(PackedVector2Array([mouth + Vector2(-9, -3), mouth + Vector2(0, 0),
+			mouth + Vector2(10, -3)]), Color("fff3df"), 2.6, true)
 	else:
-		draw_line(mouth - Vector2(7, 0), mouth + Vector2(7, 0), eye_color, 2.5, true)
+		draw_polyline(PackedVector2Array([mouth + Vector2(-10, 1), mouth + Vector2(-4, -2),
+			mouth + Vector2(4, -2), mouth + Vector2(9, 0)]), eye_color, 2.7, true)
 	if stress > 30:
 		for side in [-1, 1]:
 			for index in 2:

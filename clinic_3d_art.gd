@@ -3,6 +3,7 @@ extends RefCounted
 ## Original low-poly clinic, patients and doctor-held tools; no imported assets.
 
 const Options := preload("res://games/asmr_doctor/asmr_doctor_options.gd")
+const Detail := preload("res://scripts/miniature_detail.gd")
 const INK := Color("555366")
 const WOOD := Color("b6947b")
 const SKIN := Color("ddb295")
@@ -25,6 +26,7 @@ var _whisper_rings: Array[MeshInstance3D] = []
 var _blades: Array[Node3D] = []
 var _open_eyes: Node3D
 var _closed_eyes: Node3D
+var _brows: Array[Node3D] = []
 var _straight_mouth: Node3D
 var _smile: Node3D
 var _favorite: Node3D
@@ -54,6 +56,7 @@ func build(room: Node3D, camera: Camera3D) -> void:
 	_build_window(room)
 	_build_shelves(room)
 	_build_fireplace(room)
+	_herbarium(room)
 	_build_lamp(room)
 	_build_chair(room)
 	_plant = Node3D.new()
@@ -123,7 +126,12 @@ func set_patient(id: String) -> void:
 	var face := Vector3(0, 1.48, 0.28)
 	if kind not in ["cloud", "ghost"]:
 		_ellipsoid(patient, Vector3(0, 0.95, 0), Vector3(0.32, 0.34, 0.23), coat)
+		var sleeves := Detail.new()
 		for side in [-1, 1]:
+			sleeves.oval(Vector3(side * 0.256, 1.05, 0.067), Vector3(0.223, 0.275, 0.226),
+				coat, Vector3(-0.37, 0, side * -0.22))
+			sleeves.rod(Vector3(side * 0.204, 0.862, 0.210),
+				Vector3(side * 0.189, 0.824, 0.244), 0.083, coat.lightened(0.24))
 			_segment(
 				patient,
 				Vector3(side * 0.29, 1.08, 0.02),
@@ -142,6 +150,7 @@ func set_patient(id: String) -> void:
 				coat.darkened(0.15)
 			)
 			_ellipsoid(patient, Vector3(side * 0.18, 0.28, 0.36), Vector3(0.12, 0.07, 0.17), INK)
+		sleeves.attach(patient, "RolledSleeves")
 	match kind:
 		"human":
 			_ellipsoid(patient, Vector3(0, 1.49, 0), Vector3(0.32, 0.35, 0.27), Color("62535a"))
@@ -152,6 +161,12 @@ func set_patient(id: String) -> void:
 				_ellipsoid(patient, point, Vector3(0.15, 0.12, 0.1), Color("62535a"))
 			_ellipsoid(patient, Vector3(0, 1.22, 0.1), Vector3(0.2, 0.055, 0.19), Color("edd4b3"))
 			face = Vector3(0, 1.47, 0.31)
+			var detail := Detail.new()
+			detail.oval(Vector3(0, 1.426, 0.31), Vector3(0.075, 0.079, 0.086), color)
+			for i in 3:
+				detail.oval(Vector3(0, 1.08 - i * 0.095, 0.21 + sin(i) * 0.02),
+					Vector3(0.038, 0.038, 0.019), Color("ead7b0"))
+			detail.attach(patient, "NoseAndCardiganButtons")
 			for side in [-1, 1]:
 				_ring(patient, face + Vector3(side * 0.105, 0, 0.01), 0.056, 0.065, INK)
 			_segment(
@@ -167,6 +182,8 @@ func set_patient(id: String) -> void:
 			plume.rotation.z = -0.65
 			for side in [-1, 1]:
 				_ellipsoid(patient, Vector3(side * 0.32, 1.09, 0), Vector3(0.13, 0.1, 0.15), color)
+				_ellipsoid(patient, Vector3(side * 0.237, 1.49, 0.268),
+					Vector3(0.025, 0.025, 0.015), Color("cbbfa3"))
 		"cloud":
 			for point: Vector3 in [
 				Vector3(-0.29, 1.38, 0),
@@ -185,6 +202,7 @@ func set_patient(id: String) -> void:
 				)
 			face = Vector3(0, 1.31, 0.25)
 		"dragon":
+			var detail := Detail.new()
 			_ellipsoid(patient, Vector3(0, 0.96, 0.22), Vector3(0.21, 0.26, 0.055), Color("efd5ac"))
 			_ellipsoid(patient, Vector3(0, 1.48, 0), Vector3(0.3, 0.29, 0.25), color)
 			_ellipsoid(
@@ -207,6 +225,13 @@ func set_patient(id: String) -> void:
 				_ellipsoid(
 					patient, Vector3(side * 0.09, 1.4, 0.345), Vector3(0.014, 0.012, 0.012), coat
 				)
+				var tip := Vector3(side * 0.58, 1.42, -0.12)
+				detail.rod(Vector3(side * 0.26, 1.11, -0.058), tip, 0.021, coat.lightened(0.26))
+				detail.rod(Vector3(side * 0.46, 0.92, -0.058), tip, 0.014, coat.lightened(0.26))
+				for freckle in 3:
+					detail.oval(Vector3(side * (0.12 + freckle * 0.029), 1.36 + (freckle % 2) * 0.022,
+						0.333 - freckle * 0.012), Vector3.ONE * 0.021, coat)
+			detail.attach(patient, "WingSparsAndSnout")
 			face = Vector3(0, 1.54, 0.25)
 		"ghost":
 			color.a = 0.94
@@ -238,6 +263,10 @@ func set_expression(stress: float, favorite: bool) -> void:
 	_straight_mouth.visible = stress >= 50.0
 	_smile.visible = stress < 50.0
 	_favorite.visible = favorite
+	var tension := clampf((stress - 32.0) / 55.0, 0.0, 1.0)
+	for index in _brows.size():
+		_brows[index].rotation.z = (1.0 if index == 0 else -1.0) * lerpf(0.0, 0.32, tension)
+	_straight_mouth.scale.y = 0.38 + tension * 0.64
 
 
 func set_tool(id: String) -> void:
@@ -346,6 +375,18 @@ func _build_window(room: Node3D) -> void:
 	)
 	_box(room, Vector3(0, 2.1, -3.49), Vector3(0.045, 1.98, 0.07), Color("e9d8bd"))
 	_box(room, Vector3(0, 1.94, -3.49), Vector3(1.56, 0.045, 0.07), Color("e9d8bd"))
+	var came := Detail.new()
+	var spring := Vector3(0, 2.66, -3.483)
+	var lead := Color("a7987d")
+	for pane in 7:
+		var angle := pane * PI / 6.0
+		var ray := Vector3(cos(angle) * 0.71, sin(angle) * 0.46, 0)
+		came.rod(spring + ray * 0.37, spring + ray, 0.012, lead)
+		if pane < 6:
+			var next := angle + PI / 6.0
+			var end := Vector3(cos(next) * 0.71, sin(next) * 0.46, 0)
+			came.rod(spring + ray * 0.37, spring + end * 0.37, 0.017, lead)
+	came.attach(room, "SunriseFanlight")
 	_box(room, Vector3(0, 1.13, -3.48), Vector3(1.92, 0.09, 0.28), WOOD)
 	for side in [-1, 1]:
 		for fold in 3:
@@ -376,6 +417,22 @@ func _build_shelves(room: Node3D) -> void:
 	_cylinder(room, Vector3(-1.47, 0.47, -0.72), 0.03, 0.9, WOOD)
 	_cylinder(room, Vector3(-1.47, 0.92, -0.72), 0.32, 0.055, Color("dfc7a6"))
 	_cylinder(room, Vector3(-1.47, 1.02, -0.72), 0.065, 0.15, Color("f7e7c9"))
+
+
+func _herbarium(room: Node3D) -> void:
+	var print := Detail.new()
+	var center := Vector3(1.92, 2.06, -3.67)
+	print.box(center, Vector3(1.0, 1.22, 0.09), Color("997f72"))
+	print.box(center + Vector3.BACK * 0.055, Vector3(0.89, 1.11, 0.025), Color("eadabb"))
+	var foot := center + Vector3(-0.10, -0.38, 0.080)
+	var top := foot + Vector3(0.19, 0.76, 0)
+	print.rod(foot, top, 0.013, Color("6e8475"))
+	for leaf in 6:
+		var side := 1.0 if leaf % 2 == 0 else -1.0
+		var at := foot.lerp(top, 0.13 + leaf * 0.14)
+		print.oval(at + Vector3(side * 0.087, 0.062, 0.006), Vector3(0.105, 0.252, 0.018),
+			Color("8fa18e") if side > 0 else Color("749486"), Vector3(0, 0, -side * 0.9))
+	print.attach(room, "PressedSagePrint")
 
 
 func _build_fireplace(room: Node3D) -> void:
@@ -457,6 +514,7 @@ func _build_plant(blooms: bool) -> void:
 
 
 func _build_face(center: Vector3, color: Color) -> void:
+	_brows.clear()
 	_open_eyes = _group(patient)
 	_closed_eyes = _group(patient)
 	_straight_mouth = _group(patient)
@@ -464,16 +522,29 @@ func _build_face(center: Vector3, color: Color) -> void:
 	_favorite = _group(patient)
 	for side in [-1, 1]:
 		var eye := center + Vector3(side * 0.105, 0, 0)
-		_ellipsoid(_open_eyes, eye, Vector3(0.014, 0.026, 0.012), color)
+		_ellipsoid(_open_eyes, eye, Vector3(0.038, 0.044, 0.018), Color("fff3df"))
+		_ellipsoid(_open_eyes, eye + Vector3(0.004, 0, 0.014),
+			Vector3(0.023, 0.032, 0.012), INK)
+		_ellipsoid(_open_eyes, eye + Vector3(-0.004, 0.013, 0.022),
+			Vector3.ONE * 0.008, Color("fff3df"))
 		_arc(_closed_eyes, eye + Vector3(0, 0.008, 0), 0.034, color)
-	_segment(
-		_straight_mouth,
-		center + Vector3(-0.035, -0.1, 0),
-		center + Vector3(0.035, -0.1, 0),
-		0.008,
-		color
-	)
-	_arc(_smile, center + Vector3(0, -0.075, 0), 0.042, color)
+		var brow := _group(_open_eyes)
+		brow.position = eye + Vector3(0, 0.066, 0)
+		var line := Detail.new()
+		line.tube([Vector3(-0.037, -0.003, -side * 0.003), Vector3(0, 0.004, 0.004),
+			Vector3(0.038, -0.004, side * 0.003)], [0.004, 0.009, 0.003], color)
+		line.attach(brow, "Brow")
+		_brows.append(brow)
+	_straight_mouth.position = center + Vector3(0, -0.11, 0.003)
+	var lip := Detail.new()
+	lip.tube([Vector3(-0.050, -0.007, 0), Vector3(-0.018, 0.010, 0.004),
+		Vector3(0.018, 0.009, 0.004), Vector3(0.041, -0.004, 0)],
+		[0.004, 0.009, 0.008, 0.003], color)
+	lip.attach(_straight_mouth, "PursedLip")
+	var smile := Detail.new()
+	smile.grin(center + Vector3(0.003, -0.098, 0.005), Vector3.RIGHT * 0.063,
+		Vector3.UP * 0.034, Vector3.BACK * 0.007, -0.12)
+	smile.attach(_smile, "RelievedSmile")
 	for side in [-1, 1]:
 		var star := PackedVector3Array()
 		for point in 10:
@@ -482,6 +553,7 @@ func _build_face(center: Vector3, color: Color) -> void:
 			star.append(Vector3(side * 0.42 + cos(angle) * radius, 1.83 + sin(angle) * radius, 0.1))
 		_polygon(_favorite, star, Color("f4d79a"))
 	set_expression(80.0, false)
+	Detail.ink_figure(patient)
 
 
 func _hand(parent: Node3D) -> void:
@@ -499,6 +571,7 @@ func _hand(parent: Node3D) -> void:
 			SKIN
 		)
 	_ellipsoid(parent, Vector3(-0.053, 0.005, 0.02), Vector3(0.025, 0.047, 0.025), SKIN)
+	Detail.ink_figure(parent)
 
 
 func _group(parent: Node3D) -> Node3D:
